@@ -15,6 +15,12 @@ type contextKey string
 
 const UserClaimsKey contextKey = "user"
 
+// UserIDHeader is the trusted header the gateway sets from the authenticated token's subject and
+// forwards to backend services, so a service can identify the caller without re-validating the JWT.
+// Any inbound value is stripped before it is set (see IdentityForwardMiddleware) so a client can
+// never spoof another user's identity by sending this header itself.
+const UserIDHeader = "X-User-Id"
+
 var errUnauthorized = stderrors.New("unauthorized")
 
 type KeycloakClaims struct {
@@ -50,7 +56,19 @@ func KeycloakMiddleware(jwksURL string) (func(http.Handler) http.Handler, error)
 			}
 
 			ctx := context.WithValue(r.Context(), UserClaimsKey, claims)
+			ctx = WithPrincipal(ctx, Principal{Subject: claims.Subject})
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}, nil
+}
+
+// IdentityForwardMiddleware propagates the authenticated user id to the backend as UserIDHeader.
+func IdentityForwardMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Del(UserIDHeader)
+		if p, ok := PrincipalFrom(r.Context()); ok && p.Subject != "" {
+			r.Header.Set(UserIDHeader, p.Subject)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
