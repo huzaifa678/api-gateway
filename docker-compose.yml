@@ -1,0 +1,32 @@
+# Local development stack for api-gateway (Go edge proxy).
+#   docker compose up --build
+# The gateway fronts the other services. Its config is mounted from
+# app.docker.yaml, which points upstreams at the host — bring each backing
+# service up via its own compose (ports 8080-8083) and, if you use it, Keycloak
+# on 8180. Redis (response cache / throttling) runs here.
+name: api-gateway
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./api-gateway/app.docker.yaml:/app.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # reach host-published upstream services
+    ports:
+      - "9000:9000"
