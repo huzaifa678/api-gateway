@@ -11,6 +11,10 @@ permissions:
 env:
   CONFTEST_VERSION: 0.56.0
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   guardrails:
     runs-on: ubuntu-latest
