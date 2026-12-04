@@ -4,8 +4,33 @@ updates:
     directory: "/api-gateway"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    # One grouped PR for all minor/patch bumps = a single, atomic go.mod/go.sum change
+    # that CI verifies as a whole, instead of many single-dep branches each rewriting
+    # go.sum and colliding on merge.
+    groups:
+      go-minor-patch:
+        patterns:
+          - "*"
+        update-types: ["minor", "patch"]
+    ignore:
+      # A Go major is a new module path (/v2, /v3) and a breaking import rewrite — never
+      # auto-bump it; it arrives (if at all) as its own PR for a hand migration.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/api-gateway"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
