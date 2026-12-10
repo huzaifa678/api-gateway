@@ -103,7 +103,7 @@ func runHTTP(ctx context.Context, waitGroup *errgroup.Group, cfg *utils.Config, 
 	agentSvc = service.NewCachingProxy(agentSvc, redisClient, cacheTTL, logger)
 	usageSvc = service.NewCachingProxy(usageSvc, redisClient, cacheTTL, logger)
 
-	authMW, err := interceptor.KeycloakMiddleware(keycloakJWKSURL)
+	authMW, err := interceptor.KeycloakMiddleware(ctx, keycloakJWKSURL)
 	if err != nil {
 		logger.ErrorContext(ctx, "failed to initialize Keycloak middleware", "err", err)
 		return
